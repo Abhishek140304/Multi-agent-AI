@@ -15,10 +15,6 @@ app.use(express.json())
 
 app.use("/", router)
 
-app.get("/", (req, res) => {
-    res.json({message: "Hello from Agent service"})
-})
-
 app.listen(port, () => {
     console.log(`Agent service Started at port: ${port}`)
 

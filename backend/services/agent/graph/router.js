@@ -1,6 +1,13 @@
 import { getModel } from "../config/llmModels.js"
 
 export const router = async (state) => {
+    if (state.agent && state.agent !== 'auto') {
+        return {
+            ...state,
+            agent: state.agent
+        }
+    }
+
     const llm = await getModel("router")
 
     const prompt = `You are an intelligent AI request router.Your job is to analyze the user's prompt and classify it into exactly ONE of the following categories:
@@ -36,7 +43,6 @@ export const router = async (state) => {
     `
 
     const response = await llm.invoke(prompt)
-    console.log(response)
 
     return {
         ...state,

@@ -4,7 +4,6 @@ import Message from "../models/message.model.js"
 export const createConversation = async(req, res) => {
     try {
         const userId = req.headers["x-user-id"]
-        console.log(`userId: ${userId}`)
         
         const conversation = await Conversation.create({
             userId: userId
@@ -20,7 +19,6 @@ export const createConversation = async(req, res) => {
 export const getConversations = async(req, res) => {
     try {
         const userId = req.headers["x-user-id"]
-        console.log(`userId: ${userId}`)
         
         const conversation = await Conversation.find({
             userId: userId
@@ -50,11 +48,12 @@ export const updateConversation = async(req, res) => {
 
 export const saveMessage = async(req, res) => {
     try {
-        const {conversationId, role, content} = req.body
+        const {conversationId, role, content, images} = req.body
         const message = await Message.create({
             conversationId,
             role,
             content,
+            images
         })
 
         return res.status(200).json(message)
