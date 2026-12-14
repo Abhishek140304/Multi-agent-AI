@@ -44,8 +44,9 @@ export const router = async (state) => {
 
     const response = await llm.invoke(prompt)
 
-    return {
-        ...state,
-        agent: response.content.trim().toLowerCase()
-    }
+    const answer = response.content.toLowerCase().replace(/[^a-z]/g, "")
+
+    const routes = { chat: "chat", search: "search", coding: "coding", pdf: "pdf", ppt: "ppt", imagegen: "imageGen" }
+    
+    return { ...state, agent: routes[answer] || "chat" }
 }

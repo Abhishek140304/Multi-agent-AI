@@ -6,7 +6,8 @@ const groq = new ChatGroq({
 })
 
 const gemini = new ChatGoogleGenerativeAI({
-    model: "gemini-2.5-flash"
+    model: "gemini-3.5-flash",
+    maxRetries: 1
 })
 
 export const getModel = async (agent) => {
@@ -14,7 +15,7 @@ export const getModel = async (agent) => {
         case "chat":
             return groq
         case "search":
-            return groq
+            return groq 
         case "coding":
             return groq
         case "pdf":

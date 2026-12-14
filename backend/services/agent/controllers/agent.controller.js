@@ -1,42 +1,51 @@
 import axios from "axios"
 import { graph } from "../graph/graph.js"
 import { addMessage } from "../config/memory.js"
+import { getMessages } from "../utils/getMessages.js"
 
 export const agent = async (req, res) => {
     try {
-        const {prompt, conversationId, agent} = req.body
-        
+        const userId = req.headers["x-user-id"]
+        const { prompt, conversationId, agent } = req.body
+
+        if (!await getMessages(conversationId, userId)) {
+            return res.status(404).json({ message: "conversation not found" })
+        }
+
         const result = await graph.invoke({
             prompt,
             conversationId,
-            agent
+            agent,
+            userId
         })
-        
+
         const response = result.aiResponse
-        
-        await addMessage(conversationId, "user", prompt)
-        await addMessage(conversationId, "assistant", response)
+
+        await addMessage(conversationId, userId, "user", prompt)
+        await addMessage(conversationId, userId, "assistant", response)
 
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
             conversationId,
             role: "user",
             content: prompt
-        })
-        
+        }, { headers: { "x-user-id": userId } })
+
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
             conversationId,
             role: "assistant",
             content: response,
-            images: result.images
-        })
+            images: result?.images,
+            artifacts: result?.artifacts
+        }, { headers: { "x-user-id": userId } })
 
         return res.status(200).json({
             answer: response,
-            images: result.images
+            images: result?.images,
+            artifacts: result?.artifacts
         })
-    } 
+    }
     catch (error) {
         console.error("agent error:", error?.response?.data || error)
-        return res.status(500).json({message: `agent error ${error.message}`})
+        return res.status(500).json({ message: `agent error ${error.message}` })
     }
 }

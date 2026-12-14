@@ -76,7 +76,7 @@ function MessageBubble({ role, content, images = [] }) {
               <td className='border border-white/10 px-3 py-2'>{children}</td>
             ),
             a: ({ href, children }) => (
-              <a href={href} target='_blank' rel='moreferrer' className='text-indigo-400 underline inline-flex items-center gap-1'>{children}
+              <a href={href} target='_blank' rel='noreferrer' className='text-indigo-400 underline inline-flex items-center gap-1'>{children}
                 <ExternalLink size={14} /></a>
             ),
             code: ({ className, children }) => {

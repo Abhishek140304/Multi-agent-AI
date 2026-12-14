@@ -1,77 +1,43 @@
 import Conversation from "../models/conversation.model.js"
 import Message from "../models/message.model.js"
 
-export const createConversation = async(req, res) => {
-    try {
-        const userId = req.headers["x-user-id"]
-        
-        const conversation = await Conversation.create({
-            userId: userId
-        })
+const uid = (req) => req.headers["x-user-id"]
 
-        return res.status(200).json(conversation)
-    } 
-    catch (error) {
-        return res.status(500).json({message: `Create conversation Error ${error.message}`})
-    }
+const owns = async (id, userId) => Boolean(userId && await Conversation.exists({ _id: id, userId }))
+
+const handle = (fn) => async (req, res) => {
+    try { await fn(req, res) }
+    catch (error) { res.status(500).json({ message: error.message }) }
 }
 
-export const getConversations = async(req, res) => {
-    try {
-        const userId = req.headers["x-user-id"]
-        
-        const conversation = await Conversation.find({
-            userId: userId
-        }).sort({updatedAt: -1})
+const notFound = (res) => res.status(404).json({ message: "conversation not found" })
 
-        return res.status(200).json(conversation)
-    } 
-    catch (error) {
-        return res.status(500).json({message: `get conversation Error ${error.message}`})
-    }
-}
+export const createConversation = handle(async (req, res) => {
+    if (!uid(req)) return res.status(401).json({ message: "unauthorized" })
+    res.json(await Conversation.create({ userId: uid(req) }))
+})
 
-export const updateConversation = async(req, res) => {
-    try {
-        const { id, title } = req.body
-        
-        const conversation = await Conversation.findByIdAndUpdate(id, {
-            title
-        })
+export const getConversations = handle(async (req, res) => {
+    if (!uid(req)) return res.status(401).json({ message: "unauthorized" })
+    res.json(await Conversation.find({ userId: uid(req) }).sort({ updatedAt: -1 }))
+})
 
-        return res.status(200).json(conversation)
-    } 
-    catch (error) {
-        return res.status(500).json({message: `update conversation Error ${error.message}`})
-    }
-}
+export const updateConversation = handle(async (req, res) => {
+    const { id, title } = req.body
+    if (!await owns(id, uid(req))) return notFound(res)
+    res.json(await Conversation.findByIdAndUpdate(id, { title }, { returnDocument: "after" }))
+})
 
-export const saveMessage = async(req, res) => {
-    try {
-        const {conversationId, role, content, images} = req.body
-        const message = await Message.create({
-            conversationId,
-            role,
-            content,
-            images
-        })
+export const saveMessage = handle(async (req, res) => {
+    const { conversationId, role, content, images, artifacts } = req.body
+    if (!await owns(conversationId, uid(req))) return notFound(res)
+    const message = await Message.create({ conversationId, role, content, images, artifacts })
+    await Conversation.findByIdAndUpdate(conversationId, { updatedAt: new Date() })
+    res.json(message)
+})
 
-        return res.status(200).json(message)
-    } 
-    catch (error) {
-        return res.status(500).json({message: `Save message Error ${error.message}`})
-    }
-}
-
-export const getMessages = async(req, res) => {
-    try {
-        const messages = await Message.find({
-            conversationId: req.params.conversationId
-        })
-
-        return res.status(200).json(messages)
-    } 
-    catch (error) {
-        return res.status(500).json({message: `Get messages Error ${error.message}`})
-    }
-}
+export const getMessages = handle(async (req, res) => {
+    const { conversationId } = req.params
+    if (!await owns(conversationId, uid(req))) return notFound(res)
+    res.json(await Message.find({ conversationId }).sort({ createdAt: 1 }))
+})

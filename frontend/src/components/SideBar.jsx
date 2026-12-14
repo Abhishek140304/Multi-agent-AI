@@ -6,6 +6,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { addConversation, setConversations, setSelectedConversation } from '../redux/conversationSlice'
 import logOut from '../features/logOut'
 import { setUserdata } from '../redux/userSlice'
+import { setMessages } from '../redux/messageSlice'
 
 function SideBar() {
     const [collapsed, setCollapsed] = useState(false)
@@ -23,7 +24,7 @@ function SideBar() {
         }
 
         getConv()
-    }, [userData?._id])
+    }, [userData?._id || userData?.userId])
 
     const handleCreateConversation = async () => {
         const data = await createConversation()
@@ -34,6 +35,9 @@ function SideBar() {
         try {
             await logOut();
             dispatch(setUserdata(null))
+            dispatch(setSelectedConversation(null))
+            dispatch(setConversations([]))
+            dispatch(setMessages([]))
         }
         catch (error) {
             console.error("Logout failed: ", error)

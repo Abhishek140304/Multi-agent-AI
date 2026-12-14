@@ -1,50 +1,66 @@
 import React, { useState } from 'react'
 import { Code2, FileText, Globe, ImageIcon, MessageSquare, Mic, Paperclip, Presentation, Send, Zap } from 'lucide-react'
 import sendMessage from '../features/sendMessage'
-import { useDispatch, useSelector } from 'react-redux'
-import { addMessage, setMessages } from '../redux/messageSlice'
+import { useDispatch, useSelector, useStore } from 'react-redux'
+import { addMessage, setArtifacts, setMessages } from '../redux/messageSlice'
 import { createConversation } from '../features/createConversation'
 import { addConversation, setConvTitle, setSelectedConversation } from '../redux/conversationSlice'
 import { updateConversation } from '../features/updateConversation'
 
 function ChatInput() {
     const [value, setValue] = useState("")
-    const [selectedAgent, setSelectedAgent] = useState("Auto")
-
+    const [selectedAgent, setSelectedAgent] = useState("auto")
+    const [loading, setLoading] = useState(false)
+    
     const { selectedConversation } = useSelector(state => state.conversation)
-    const { messages } = useSelector(state => state.message)
 
     const dispatch = useDispatch()
+    const store = useStore()
 
     const handleSendMessage = async () => {
-        let conversation = selectedConversation
+        const text = value.trim()
+        if (!text || loading) return
 
-        if (!conversation) {
-            const conv = await createConversation()
-            dispatch(setSelectedConversation(conv))
-            dispatch(addConversation(conv))
-            conversation = conv
+        setLoading(true)
+
+        try {
+            let conversation = selectedConversation
+
+            if (!conversation) {
+                conversation = await createConversation()
+
+                if (!conversation) return
+
+                dispatch(setMessages([]))
+                dispatch(setSelectedConversation(conversation))
+                dispatch(addConversation(conversation))
+            }
+
+            if (conversation.title === "New Chat") {
+                const title = text.slice(0, 40)
+
+                await updateConversation({ id: conversation._id, title })
+
+                dispatch(setConvTitle({ conversationId: conversation._id, title }))
+            }
+
+            dispatch(addMessage({ role: "user", content: text }))
+            setValue("")
+
+            const data = await sendMessage({ prompt: text, conversationId: conversation._id, agent: selectedAgent })
+
+            dispatch(setArtifacts(data.artifacts || []))
+
+            if (store.getState().conversation.selectedConversation?._id === conversation._id) {
+                dispatch(addMessage({
+                    role: "assistant", content: data?.answer || "Something went wrong. Please try again",
+                    images: data?.images || [], artifacts: data?.artifacts || []
+                }))
+            }
+
+        } finally {
+            setLoading(false)
         }
-
-        if (conversation.title == "New Chat") {
-            await updateConversation({ id: conversation._id, title: value.trim() })
-
-            dispatch(setConvTitle({ conversationId: conversation._id, title: value.trim() }))
-        }
-
-        const payload = {
-            prompt: value.trim(),
-            conversationId: conversation?._id,
-            agent: selectedAgent.toLowerCase()
-        }
-
-        dispatch(addMessage({ role: "user", content: value.trim() }))
-
-        setValue("")
-
-        const data = await sendMessage(payload)
-        
-        dispatch(addMessage({ role: "assistant", content: data?.answer || "Something went wrong. Please try again", images:data?.images || []}))
     }
 
     const agents = [
@@ -92,12 +108,12 @@ function ChatInput() {
 
                 <div className='flex w-[80%] gap-2 pr-2 flex-wrap'>
                     {agents.map((agent) => {
-                        const isActive = selectedAgent === agent.label
+                        const isActive = selectedAgent === agent.id
                         const Icon = agent.icon
 
                         return (
                             <div
-                                onClick={() => setSelectedAgent(agent.label)}
+                                onClick={() => setSelectedAgent(agent.id)}
                                 className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium border transition-all cursor-pointer ${isActive ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white border-transparent shadow-[0_1px_8px_rgba(99,102,241,35)]" : "bg-white/[0.03] text-slate-400 border-white/[0.06] hover:bg-white/[0.07]"}`}>
                                 <Icon size={14} className={isActive ? "text-white" : "text-slate-500"} />
 
