@@ -90,7 +90,7 @@ function ChatInput() {
             label: "PPT"
         },
         {
-            id: "image",
+            id: "imageGen",
             icon: ImageIcon,
             label: "Image"
         },
