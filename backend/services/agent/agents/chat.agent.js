@@ -1,19 +1,23 @@
 import { AIMessage, HumanMessage, SystemMessage } from '@langchain/core/messages'
 import { getModel } from '../config/llmModels.js'
 import { getMemory } from '../config/memory.js'
+import { deductCredits } from '../utils/deductCredits.js'
 
 export const chatAgent = async (state) => {
-    const llm = await getModel("chat")
+    try {
+        await deductCredits(state.userId, "chat")
 
-    const history = await getMemory(state.conversationId, state.userId)
+        const llm = await getModel("chat")
 
-    const searchContext = state.searchResults ? `Web Search Results: 
+        const history = await getMemory(state.conversationId, state.userId)
+
+        const searchContext = state.searchResults ? `Web Search Results: 
         ${JSON.stringify(state.searchResults)}
 
         Answer the use using only the above search results
         ` : ""
 
-    const systemPrompt = `You are an intelligent AI assistant developed for a multi-agent AI platform. Your goal is to provide accurate, clear, well-structured, helpful, and readable responses.
+        const systemPrompt = `You are an intelligent AI assistant developed for a multi-agent AI platform. Your goal is to provide accurate, clear, well-structured, helpful, and readable responses.
 
         ${searchContext}
 
@@ -232,26 +236,31 @@ export const chatAgent = async (state) => {
         7. No unnecessary repetition or irrelevant information is included.
         
         Your final response must contain valid GitHub Flavored Markdown that can be directly rendered by a Markdown renderer.`
-        
-    const messages = [
-        new SystemMessage(systemPrompt)
-    ]
 
-    history.forEach(msg => {
-        if(msg.role == "user") {
-            messages.push(new HumanMessage(msg.content))
-        }
-        else {
-            messages.push(new AIMessage(msg.content))
-        }
-    });
+        const messages = [
+            new SystemMessage(systemPrompt)
+        ]
 
-    messages.push(new HumanMessage(state.prompt))
-        
-    const response = await llm.invoke(messages)
-        
-    return {
-        ...state,
-        aiResponse: response.content
+        history.forEach(msg => {
+            if (msg.role == "user") {
+                messages.push(new HumanMessage(msg.content))
+            }
+            else {
+                messages.push(new AIMessage(msg.content))
+            }
+        });
+
+        messages.push(new HumanMessage(state.prompt))
+
+        const response = await llm.invoke(messages)
+
+        return {
+            ...state,
+            aiResponse: response.content
+        }
+    }
+
+    catch (error) {
+        console.log(error)
     }
 }

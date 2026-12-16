@@ -2,9 +2,11 @@ import { getModel } from '../config/llmModels.js'
 import axios from 'axios'
 import { uploadToS3 } from '../utils/uploadToS3.js'
 import { getFromS3 } from '../utils/getFromS3.js'
+import { deductCredits } from '../utils/deductCredits.js'
 
 export const imageGenAgent = async (state) => {
     try {
+        await deductCredits(state.userId, "imageGen")
         const llm = await getModel("imageGen")
         const p1 = `
         You are an elite AI image prompt engineer.

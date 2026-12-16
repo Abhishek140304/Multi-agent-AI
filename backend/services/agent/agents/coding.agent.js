@@ -1,10 +1,14 @@
 import { getModel } from "../config/llmModels.js"
+import { deductCredits } from "../utils/deductCredits.js"
 
 export const codingAgent = async (state) => {
-    const intentLlm = await getModel("intent")
-    const llm = await getModel("coding")
+    try {
+        await deductCredits(state.userId, "coding")
+        const intentLlm = await get
+        Model("intent")
+        const llm = await getModel("coding")
 
-    const intentRes = await intentLlm.invoke(`
+        const intentRes = await intentLlm.invoke(`
         You are an intent classifier.
 
         Return only one of these values, with no dash, punctuation or explanation:
@@ -20,10 +24,10 @@ export const codingAgent = async (state) => {
         User Request: ${state.prompt}
     `)
 
-    const intent = intentRes.text.trim().toUpperCase()
+        const intent = intentRes.text.trim().toUpperCase()
 
-    if (intent === "CODE_GENERATION") {
-        const prompt = `
+        if (intent === "CODE_GENERATION") {
+            const prompt = `
             You are MultiAgent coding agent.
 
             Generate the requested project.
@@ -73,24 +77,24 @@ export const codingAgent = async (state) => {
             User Request: ${state.prompt}
         `
 
-        const res = await llm.invoke(prompt)
-        const data = JSON.parse(res.content)
+            const res = await llm.invoke(prompt)
+            const data = JSON.parse(res.content)
 
-        return {
-            ...state,
-            aiResponse: "Code Generated Successfully.",
-            artifacts: [
-                {
-                    id: Date.now(),
-                    type: "Project",
-                    title: state.prompt,
-                    files: data.files || [],
-                }
-            ]
+            return {
+                ...state,
+                aiResponse: "Code Generated Successfully.",
+                artifacts: [
+                    {
+                        id: Date.now(),
+                        type: "Project",
+                        title: state.prompt,
+                        files: data.files || [],
+                    }
+                ]
+            }
         }
-    }
 
-    const res = await llm.invoke(`
+        const res = await llm.invoke(`
         The user's request is:
         ${intent}
 
@@ -106,10 +110,15 @@ export const codingAgent = async (state) => {
         ${state.prompt}
     `)
 
-    const data = res.content
-    return {
-        ...state,
-        aiResponse: data,
-        artifacts: []
+        const data = res.content
+        return {
+            ...state,
+            aiResponse: data,
+            artifacts: []
+        }
+    }
+
+    catch(error) {
+        console.log(error)
     }
 }
