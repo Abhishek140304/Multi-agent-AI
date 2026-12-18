@@ -1,12 +1,15 @@
 import { getModel } from "../config/llmModels.js"
 import { deductCredits } from "../utils/deductCredits.js"
+import { refundCredits } from '../utils/refundCredits.js'
 import { generatePpt } from "../utils/generatePpt.js"
-import { getFromS3 } from "../utils/getFromS3.js"
+import { makeS3Key, toS3Ref } from "../../../shared/s3/s3.js"
 import { uploadToS3 } from "../utils/uploadToS3.js"
 
 export const pptAgent = async(state) => {
+    let charged = false
     try{
         await deductCredits(state.userId, "ppt")
+        charged = true
         const llm = await getModel("ppt")
 
         const prompt = `
@@ -42,11 +45,11 @@ export const pptAgent = async(state) => {
             outputType: "nodebuffer"
         })
 
-        const filename = `ppt-${Date.now()}.pptx`
+        const key = makeS3Key(state.userId, "presentations", "pptx")
 
-        await uploadToS3(filename, buffer, "application/vnd.openxmlformats-officedocument.presentationml.presentation")
+        await uploadToS3(key, buffer, "application/vnd.openxmlformats-officedocument.presentationml.presentation")
 
-        const downloadUrl = await getFromS3(filename)
+        const ref = toS3Ref(key)
 
         return {
             ...state,
@@ -55,13 +58,13 @@ export const pptAgent = async(state) => {
                 "",
                 `**${data.title}**`,
                 "",
-                `[Download PPT](${downloadUrl})`,
-                "",
-                "Link expires in 10 minutes."
+                `[Download PPT](${ref})`,
+                ""
             ].join("\n")
         }
     }
     catch(error) {
+        if (charged) await refundCredits(state.userId, "ppt")
         console.log("PPT agent error", error)
         return {
             ...state,

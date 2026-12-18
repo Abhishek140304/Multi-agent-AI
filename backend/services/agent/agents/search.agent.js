@@ -1,9 +1,12 @@
 import { searchTool } from "../config/tavily.js"
 import { deductCredits } from "../utils/deductCredits.js"
+import { refundCredits } from '../utils/refundCredits.js'
 
 export const searchAgent = async(state) => {
+    let charged = false
     try {
         await deductCredits(state.userId, "search")
+        charged = true
         const results = await searchTool.invoke({
             query: state.prompt
         })
@@ -17,6 +20,7 @@ export const searchAgent = async(state) => {
         }
     } 
     catch (error) {
+        if (charged) await refundCredits(state.userId, "search")
         console.log(error)
         return {
             ...state,

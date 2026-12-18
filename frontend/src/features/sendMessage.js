@@ -8,7 +8,10 @@ const sendMessage = async (payload) => {
     }
     catch (error) {
         console.log(error)
-        return null
+        return {
+            error: error.response?.data?.message || "Something went wrong. Please try again",
+            status: error.response?.status ?? null
+        }
     }
 }
 

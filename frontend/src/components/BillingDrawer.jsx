@@ -1,12 +1,16 @@
 import React from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Crown, X } from 'lucide-react'
-import { useSelector } from 'react-redux'
 import { createOrder } from '../features/createOrder'
 import { verifyPayment } from '../features/verifyPayment'
+import { useDispatch, useSelector } from 'react-redux'
+import getCurrentUser from '../features/getCurrentUser'
+import { setUserdata } from '../redux/userSlice'
 
 function BillingDrawer({ open, onClose }) {
     const { userData } = useSelector(state => state.user)
+
+    const dispatch = useDispatch()
 
     const handleUpgrade = async (plan) => {
         try {
@@ -20,11 +24,11 @@ function BillingDrawer({ open, onClose }) {
                 description: `${data?.plan?.name} Plan`,
                 order_id: data?.order?.id,
                 handler: async (response) => {
-                    try {
-                        await verifyPayment(response)
-                    }
-                    catch (error) {
-                        console.log(error)
+                    const result = await verifyPayment(response)
+                    if (result?.message === "Payment Verified") {
+                        const user = await getCurrentUser()
+                        if (user) dispatch(setUserdata(user))
+                        onClose()
                     }
                 }
             }

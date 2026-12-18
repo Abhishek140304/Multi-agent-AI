@@ -2,10 +2,13 @@ import { AIMessage, HumanMessage, SystemMessage } from '@langchain/core/messages
 import { getModel } from '../config/llmModels.js'
 import { getMemory } from '../config/memory.js'
 import { deductCredits } from '../utils/deductCredits.js'
+import { refundCredits } from '../utils/refundCredits.js'
 
 export const chatAgent = async (state) => {
+    let charged = false
     try {
         await deductCredits(state.userId, "chat")
+        charged = true
 
         const llm = await getModel("chat")
 
@@ -261,6 +264,7 @@ export const chatAgent = async (state) => {
     }
 
     catch (error) {
+        if (charged) await refundCredits(state.userId, "chat")
         console.log(error)
     }
 }

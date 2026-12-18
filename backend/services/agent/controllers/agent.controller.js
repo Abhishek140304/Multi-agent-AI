@@ -2,6 +2,7 @@ import axios from "axios"
 import { graph } from "../graph/graph.js"
 import { addMessage } from "../config/memory.js"
 import { getMessages } from "../utils/getMessages.js"
+import { signS3Links } from "../../../shared/s3/s3.js"
 
 export const agent = async (req, res) => {
     try {
@@ -39,7 +40,7 @@ export const agent = async (req, res) => {
         }, { headers: { "x-user-id": userId } })
 
         return res.status(200).json({
-            answer: response,
+            answer: await signS3Links(response, userId),
             images: result?.images,
             artifacts: result?.artifacts
         })

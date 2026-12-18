@@ -7,6 +7,6 @@ export const verifyPayment = async (payload) => {
     } 
     catch (error) {
         console.log(error)
-        return []
+        return null
     }
 }

@@ -6,6 +6,6 @@ export const deductCredits = async (userId, agent) => {
         return data
     } catch (error) {
         console.log(error.message)
-        return null
+        throw error
     }
 }

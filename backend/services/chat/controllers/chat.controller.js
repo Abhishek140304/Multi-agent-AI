@@ -1,5 +1,6 @@
 import Conversation from "../models/conversation.model.js"
 import Message from "../models/message.model.js"
+import { signS3Links } from "../../../shared/s3/s3.js"
 
 const uid = (req) => req.headers["x-user-id"]
 
@@ -38,6 +39,22 @@ export const saveMessage = handle(async (req, res) => {
 
 export const getMessages = handle(async (req, res) => {
     const { conversationId } = req.params
-    if (!await owns(conversationId, uid(req))) return notFound(res)
-    res.json(await Message.find({ conversationId }).sort({ createdAt: 1 }))
+    const userId = uid(req)
+
+    if (!await owns(conversationId, userId)) return notFound(res)
+
+    const messages = await Message.find({ conversationId }).sort({ createdAt: 1 }).lean()
+
+    if (req.query.raw === "true") return res.json(messages)
+
+    res.json(await Promise.all(messages.map(async (msg) => {
+        if (msg.role !== "assistant") return msg
+        try {
+            return { ...msg, content: await signS3Links(msg.content, userId) }
+        }
+        catch (error) {
+            console.error(`signS3Links failed for message ${msg._id}:`, error)
+            return msg
+        }
+    })))
 })

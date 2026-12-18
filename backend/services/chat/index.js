@@ -1,8 +1,7 @@
 import express from "express"
-import dotenv from "dotenv"
+import "dotenv/config"
 import connectDB from "./config/db.js"
 import router from "./routes/chat.route.js"
-import "dotenv/config"
 
 import dns from 'dns'
 dns.setServers(['8.8.8.8', '1.1.1.1'])

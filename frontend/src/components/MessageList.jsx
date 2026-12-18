@@ -1,10 +1,11 @@
 import React from 'react'
 import { useSelector } from 'react-redux'
 import MessageBubble from './MessageBubble'
+import LoadingAnimation from './LoadingAnimation'
 
 function MessageList() {
     const { selectedConversation } = useSelector(state => state.conversation)
-    const { messages } = useSelector(state => state.message || [])
+    const { messages, isLoading } = useSelector(state => state.message || [])
 
     return (
         <div className='flex-1 overflow-y-auto px-6 py-6 space-y-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
@@ -29,6 +30,8 @@ function MessageList() {
                         <MessageBubble role={msg?.role} content={msg?.content} images={msg?.images || []} />
                     </div>
                 ))}
+
+                {isLoading && <LoadingAnimation />}
             </div>
             }
 

@@ -1,11 +1,13 @@
 import { getModel } from "../config/llmModels.js"
 import { deductCredits } from "../utils/deductCredits.js"
+import { refundCredits } from '../utils/refundCredits.js'
 
 export const codingAgent = async (state) => {
+    let charged = false
     try {
         await deductCredits(state.userId, "coding")
-        const intentLlm = await get
-        Model("intent")
+        charged = true
+        const intentLlm = await getModel("intent")
         const llm = await getModel("coding")
 
         const intentRes = await intentLlm.invoke(`
@@ -119,6 +121,7 @@ export const codingAgent = async (state) => {
     }
 
     catch(error) {
+        if (charged) await refundCredits(state.userId, "coding")
         console.log(error)
     }
 }
