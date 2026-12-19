@@ -6,7 +6,8 @@ const groq = new ChatGroq({
 })
 
 const gemini = new ChatGoogleGenerativeAI({
-    model: "gemini-3.5-flash",
+    model: "gemini-3.6-flash",
+    apiKey: process.env.GEMINI_API_KEY,
     maxRetries: 1
 })
 
@@ -24,6 +25,8 @@ export const getModel = async (agent) => {
             return groq
         case "imageGen":
             return groq
+        case "imageAnalyzer":
+            return gemini
         default:
             return groq
     }

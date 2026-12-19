@@ -1,11 +1,11 @@
-import { Check, Copy, ExternalLink, X } from 'lucide-react'
+import { Check, Copy, ExternalLink, FileText, ImageIcon, X } from 'lucide-react'
 import React, { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from "remark-gfm"
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
 
-function MessageBubble({ role, content, images = [] }) {
+function MessageBubble({ role, content, images = [], attachment }) {
   const isUser = role === "user"
   const [lightBox, setLightBox] = useState(null)
   const [copiedCode, setCopiedCode] = useState("")
@@ -24,6 +24,13 @@ function MessageBubble({ role, content, images = [] }) {
         ${isUser
           ? "bg-linear-to-br from-indigo-500 to-violet-700 text-white rounded-tr-sm"
           : "text-slate-200 rounded-tl-sm"}`}>
+
+        {attachment && (
+          <div className="inline-flex items-center gap-2 mb-2 rounded-lg bg-white/15 px-3 py-1.5 text-xs">
+            {attachment.type === "application/pdf" ? <FileText size={14} /> : <ImageIcon size={14} />}
+            <span className="max-w-[200px] truncate">{attachment.name}</span>
+          </div>
+        )}
 
         {images?.length > 0 && (
           <div className="flex flex-wrap gap-3 mb-3">

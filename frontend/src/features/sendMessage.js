@@ -1,9 +1,14 @@
 import api from "../../utils/axios"
 
-const sendMessage = async (payload) => {
+const sendMessage = async ({ prompt, conversationId, agent, file }) => {
     try {
-        const {data} = await api.post("/api/agent/chat", payload)
+        const formData = new FormData()
+        formData.append("prompt", prompt)
+        formData.append("conversationId", conversationId)
+        formData.append("agent", agent)
+        if (file) formData.append("file", file)
 
+        const { data } = await api.post("/api/agent/chat", formData)
         return data
     }
     catch (error) {

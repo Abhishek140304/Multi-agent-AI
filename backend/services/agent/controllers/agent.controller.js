@@ -1,3 +1,4 @@
+import fs from 'fs'
 import axios from "axios"
 import { graph } from "../graph/graph.js"
 import { addMessage } from "../config/memory.js"
@@ -5,6 +6,7 @@ import { getMessages } from "../utils/getMessages.js"
 import { signS3Links } from "../../../shared/s3/s3.js"
 
 export const agent = async (req, res) => {
+    const file = req.file
     try {
         const userId = req.headers["x-user-id"]
         const { prompt, conversationId, agent } = req.body
@@ -17,7 +19,8 @@ export const agent = async (req, res) => {
             prompt,
             conversationId,
             agent,
-            userId
+            userId,
+            file
         })
 
         const response = result.aiResponse
@@ -28,7 +31,8 @@ export const agent = async (req, res) => {
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
             conversationId,
             role: "user",
-            content: prompt
+            content: prompt,
+            attachment: file ? { name: file.originalname, type: file.mimetype } : undefined
         }, { headers: { "x-user-id": userId } })
 
         await axios.post(`${process.env.CHAT_SERVICE}/save-message`, {
@@ -48,5 +52,8 @@ export const agent = async (req, res) => {
     catch (error) {
         console.error("agent error:", error?.response?.data || error)
         return res.status(500).json({ message: `agent error ${error.message}` })
+    }
+    finally {
+        if (file?.path) fs.promises.unlink(file.path).catch(() => {})
     }
 }

@@ -30,9 +30,9 @@ export const updateConversation = handle(async (req, res) => {
 })
 
 export const saveMessage = handle(async (req, res) => {
-    const { conversationId, role, content, images, artifacts } = req.body
+    const { conversationId, role, content, images, artifacts, attachment } = req.body
     if (!await owns(conversationId, uid(req))) return notFound(res)
-    const message = await Message.create({ conversationId, role, content, images, artifacts })
+    const message = await Message.create({ conversationId, role, content, images, artifacts, attachment })
     await Conversation.findByIdAndUpdate(conversationId, { updatedAt: new Date() })
     res.json(message)
 })

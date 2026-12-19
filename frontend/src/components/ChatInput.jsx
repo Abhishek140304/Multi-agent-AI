@@ -1,29 +1,67 @@
-import React, { useState } from 'react'
-import { Code2, FileText, Globe, ImageIcon, MessageSquare, Mic, Paperclip, Presentation, Send, Zap } from 'lucide-react'
+import React, { useState, useRef, useEffect, useMemo } from 'react'
+import { Code2, FileText, FileTextIcon, Globe, ImageIcon, MessageSquare, Mic, Paperclip, Presentation, Send, X, Zap } from 'lucide-react'
 import sendMessage from '../features/sendMessage'
 import { useDispatch, useSelector, useStore } from 'react-redux'
-import { addMessage, setArtifacts, setIsLoading, setMessages } from '../redux/messageSlice'
+import { addMessage, setArtifacts, setConversationLoading, setMessages } from '../redux/messageSlice'
 import { createConversation } from '../features/createConversation'
 import { addConversation, setConvTitle, setSelectedConversation } from '../redux/conversationSlice'
 import { updateConversation } from '../features/updateConversation'
 import getCurrentUser from '../features/getCurrentUser'
 import { setUserdata } from '../redux/userSlice'
 
+const MAX_FILE_SIZE = 10 * 1024 * 1024
+
 function ChatInput() {
     const [value, setValue] = useState("")
     const [selectedAgent, setSelectedAgent] = useState("auto")
-    
+    const [selectedFile, setSelectedFile] = useState(null)
+    const [fileError, setFileError] = useState("")
+
+    const fileRef = useRef(null)
+
     const { selectedConversation } = useSelector(state => state.conversation)
-    const { isLoading } = useSelector(state => state.message)
+    const { loadingIds } = useSelector(state => state.message)
+    const isLoading = Boolean(selectedConversation && loadingIds[selectedConversation._id])
 
     const dispatch = useDispatch()
     const store = useStore()
 
-    const handleSendMessage = async () => {
-        dispatch(setIsLoading(true))
+    const previewUrl = useMemo(
+        () => selectedFile?.type.startsWith("image/") ? URL.createObjectURL(selectedFile) : null,
+        [selectedFile]
+    )
+    useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
 
-        const text = value.trim()
+    const clearFile = () => {
+        setSelectedFile(null)
+        if (fileRef.current) fileRef.current.value = ""
+    }
+
+    const handleFileChange = (e) => {
+        const file = e.target.files[0]
+        e.target.value = ""
+        if (!file) return
+
+        if (file.type !== "application/pdf" && !file.type.startsWith("image/")) {
+            return setFileError("Only PDF and image files are allowed")
+        }
+        if (file.size > MAX_FILE_SIZE) {
+            return setFileError("File is too large (max 10MB)")
+        }
+        setFileError("")
+        setSelectedFile(file)
+    }
+
+    const canSend = (value.trim() || selectedFile) && !isLoading
+
+    const handleSendMessage = async () => {
+        const file = selectedFile
+        const text = value.trim() || (file
+            ? (file.type === "application/pdf" ? "Summarize this document" : "Describe this image")
+            : "")
         if (!text || isLoading) return
+
+        let loadingId = null
 
         try {
             let conversation = selectedConversation
@@ -38,20 +76,33 @@ function ChatInput() {
                 dispatch(addConversation(conversation))
             }
 
+            loadingId = conversation._id
+            dispatch(setConversationLoading({ id: loadingId, loading: true }))
+
             if (conversation.title === "New Chat") {
-                const title = text.slice(0, 40)
+                const title = (value.trim() || file?.name || text).slice(0, 40)
 
                 await updateConversation({ id: conversation._id, title })
 
                 dispatch(setConvTitle({ conversationId: conversation._id, title }))
             }
 
-            dispatch(addMessage({ role: "user", content: text }))
+
+            dispatch(addMessage({
+                role: "user",
+                content: text,
+                attachment: file ? { name: file.name, type: file.type } : null
+            }))
             setValue("")
+            clearFile()
 
-            const data = await sendMessage({ prompt: text, conversationId: conversation._id, agent: selectedAgent })
+            const data = await sendMessage({
+                prompt: text,
+                conversationId: conversation._id,
+                agent: selectedAgent,
+                file
+            })
 
-            // Only touch the UI if the user is still looking at the conversation they sent from
             if (store.getState().conversation.selectedConversation?._id === conversation._id) {
                 dispatch(setArtifacts(data?.artifacts || []))
 
@@ -64,9 +115,8 @@ function ChatInput() {
             }
 
         } finally {
-            dispatch(setIsLoading(false))
+            if (loadingId) dispatch(setConversationLoading({ id: loadingId, loading: false }))
 
-            // Credits were deducted (or refunded) on the server, so pull the fresh balance
             const user = await getCurrentUser()
             if (user) dispatch(setUserdata(user))
         }
@@ -122,6 +172,7 @@ function ChatInput() {
 
                         return (
                             <div
+                                key={agent.id}
                                 onClick={() => setSelectedAgent(agent.id)}
                                 className={`flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium border transition-all cursor-pointer ${isActive ? "bg-gradient-to-r from-indigo-500 to-violet-600 text-white border-transparent shadow-[0_1px_8px_rgba(99,102,241,0.35)]" : "bg-white/[0.03] text-slate-400 border-white/[0.06] hover:bg-white/[0.07]"}`}>
                                 <Icon size={14} className={isActive ? "text-white" : "text-slate-500"} />
@@ -131,6 +182,28 @@ function ChatInput() {
                         )
                     })}
                 </div>
+
+                {(selectedFile || fileError) && (
+                    <div className='my-3'>
+                        {fileError && <p className='text-xs text-red-400 mb-2'>{fileError}</p>}
+                        {selectedFile && (
+                            <div className='inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2'>
+                                {previewUrl
+                                    ? <img src={previewUrl} className='h-10 w-10 rounded-xl object-cover' />
+                                    : <FileTextIcon size={16} className='text-red-400' />}
+
+                                <div>
+                                    <p className='text-xs text-white max-w-[200px] truncate'>{selectedFile.name}</p>
+                                    <p className='text-[10px] text-slate-500'>{Math.ceil(selectedFile.size / 1024)} KB</p>
+                                </div>
+
+                                <button onClick={clearFile} className='ml-2'>
+                                    <X size={14} className='text-slate-500 hover:text-white' />
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
 
                 <textarea
                     placeholder='Ask Anything...'
@@ -147,7 +220,9 @@ function ChatInput() {
 
                 <div className='flex items-center justify-between'>
                     <div className='flex items-center gap-1'>
-                        <button className='flex items-center justify-center w-8 h-8 rounded-lg text-slate-600 hover:text-slate-400 hover:bg-white/[0.05] border border-transparent hover:border-white/[0.06] transition-all duration-150 bg-transparent cursor-pointer'>
+
+                        <input type='file' accept='.pdf,image/*' hidden ref={fileRef} onChange={handleFileChange} />
+                        <button className='flex items-center justify-center w-8 h-8 rounded-lg text-slate-600 hover:text-slate-400 hover:bg-white/[0.05] border border-transparent hover:border-white/[0.06] transition-all duration-150 bg-transparent cursor-pointer' onClick={() => fileRef.current.click()}>
                             <Paperclip size={16} />
                         </button>
                         <button className='flex items-center justify-center w-8 h-8 rounded-lg text-slate-600 hover:text-slate-400 hover:bg-white/[0.05] border border-transparent hover:border-white/[0.06] transition-all duration-150 bg-transparent cursor-pointer'>
@@ -155,7 +230,7 @@ function ChatInput() {
                         </button>
                     </div>
 
-                    <button onClick={handleSendMessage} disabled={!value.trim() || isLoading} className={`flex items-center justify-center w-8 h-8 rounded-lg border-none cursor-pointer transition-all duration-150 ${value.trim() ? "bg-linear-to-br from-indigo-500 to-violet-700 hover:opacity-90 text-white" : "bg-white/[0.05] text-slate-600 cursor-not-allowed"}`}>
+                    <button onClick={handleSendMessage} disabled={!canSend} className={`flex items-center justify-center w-8 h-8 rounded-lg border-none cursor-pointer transition-all duration-150 ${canSend ? "bg-linear-to-br from-indigo-500 to-violet-700 hover:opacity-90 text-white" : "bg-white/[0.05] text-slate-600 cursor-not-allowed"}`}>
                         <Send size={15} />
                     </button>
 

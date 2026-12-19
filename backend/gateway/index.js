@@ -22,7 +22,7 @@ app.use(morgan("dev"))
 app.use("/api/auth", proxy(process.env.AUTH_SERVICE))
 app.use("/api/chat/save-message", (req, res) => res.sendStatus(403))
 app.use("/api/chat", protect, proxyWithHeader(process.env.CHAT_SERVICE))
-app.use("/api/agent", protect, proxyWithHeader(process.env.AGENT_SERVICE))
+app.use("/api/agent", protect, proxyWithHeader(process.env.AGENT_SERVICE, {parseReqBody: false}))
 app.use("/api/billing", protect, proxyWithHeader(process.env.BILLING_SERVICE))
 
 app.get("/api/me", protect, getCurrentUser)
@@ -30,6 +30,10 @@ app.get("/", (req, res) => {
     res.json({message: "Hello from gateway"})
 })
 
-app.listen(port, () => {
+app.listen(port, (err) => {
+    if (err) {
+        console.error("Gateway failed to start:", err)
+        process.exit(1)
+    }
     console.log(`Gateway Started at port: ${port}`)
 })

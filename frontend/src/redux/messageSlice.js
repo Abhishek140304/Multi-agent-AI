@@ -5,7 +5,7 @@ const messageSlice = createSlice({
     initialState: {
         messages: [],
         artifacts: [],
-        isLoading: false
+        loadingIds: {}      // { [conversationId]: true } while that chat awaits a reply
     },
     reducers: {
         setMessages: (state, action) => {
@@ -15,13 +15,15 @@ const messageSlice = createSlice({
             state.messages.push(action.payload)
         },
         setArtifacts: (state, action) => {
-            state.artifacts = action.payload   
+            state.artifacts = action.payload
         },
-        setIsLoading: (state, action) => {
-            state.isLoading = action.payload   
+        setConversationLoading: (state, action) => {
+            const { id, loading } = action.payload
+            if (loading) state.loadingIds[id] = true
+            else delete state.loadingIds[id]
         },
     }
 })
 
-export const { setMessages, addMessage, setArtifacts, setIsLoading } = messageSlice.actions
+export const { setMessages, addMessage, setArtifacts, setConversationLoading } = messageSlice.actions
 export default messageSlice.reducer
