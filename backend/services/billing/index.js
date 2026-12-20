@@ -2,9 +2,7 @@ import express from "express"
 import "dotenv/config"
 import connectDB from "./config/db.js"
 
-import dns from 'dns'
 import router from "./routes/billing.route.js"
-dns.setServers(['8.8.8.8', '1.1.1.1'])
 
 const port = process.env.PORT 
 

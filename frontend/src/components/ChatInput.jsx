@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react'
-import { Code2, FileText, FileTextIcon, Globe, ImageIcon, MessageSquare, Mic, Paperclip, Presentation, Send, X, Zap } from 'lucide-react'
+import { Code2, FileText, FileTextIcon, Globe, ImageIcon, MessageSquare, Mic, MicOff, Paperclip, Presentation, Send, X, Zap } from 'lucide-react'
 import sendMessage from '../features/sendMessage'
 import { useDispatch, useSelector, useStore } from 'react-redux'
 import { addMessage, setArtifacts, setConversationLoading, setMessages } from '../redux/messageSlice'
@@ -16,8 +16,12 @@ function ChatInput() {
     const [selectedAgent, setSelectedAgent] = useState("auto")
     const [selectedFile, setSelectedFile] = useState(null)
     const [fileError, setFileError] = useState("")
-
+    const [listening, setListening] = useState(false)
     const fileRef = useRef(null)
+    const recognitionRef = useRef(null)
+    const baseTextRef = useRef("")
+    const finalRef = useRef("")
+
 
     const { selectedConversation } = useSelector(state => state.conversation)
     const { loadingIds } = useSelector(state => state.message)
@@ -30,7 +34,70 @@ function ChatInput() {
         () => selectedFile?.type.startsWith("image/") ? URL.createObjectURL(selectedFile) : null,
         [selectedFile]
     )
-    useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
+
+    useEffect(() => {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+        if (!SpeechRecognition) return
+
+        const recognition = new SpeechRecognition()
+        recognition.lang = "en-US"
+        recognition.interimResults = true
+        recognition.continuous = true
+
+        recognition.onresult = (event) => {
+            let interim = ""
+
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                const t = event.results[i][0].transcript
+                if (event.results[i].isFinal) finalRef.current += t
+                else interim += t
+            }
+
+            const base = baseTextRef.current
+            const sep = base && !/\s$/.test(base) ? " " : ""
+            setValue(base + sep + (finalRef.current + interim).trimStart())
+        }
+
+        recognition.onerror = (event) => {
+            if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+                alert("Microphone permission denied")
+            } else if (event.error !== "no-speech" && event.error !== "aborted") {
+                console.error("Speech recognition error:", event.error)
+            }
+            setListening(false)
+        }
+
+        recognition.onend = () => setListening(false)
+
+        recognitionRef.current = recognition
+
+        return () => recognition.abort()
+    }, [])
+
+    const toggleMic = () => {
+        const recognition = recognitionRef.current
+        if (!recognition) {
+            alert("Speech recognition not supported in this browser")
+            return
+        }
+
+        if (listening) {
+            recognition.stop()
+        } else {
+            baseTextRef.current = value
+            finalRef.current = ""
+            try {
+                recognition.start()
+                setListening(true)
+            } catch (error) {
+                console.error(error)
+            }
+        }
+    }
+
+    useEffect(() => () => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl)
+    }, [previewUrl])
 
     const clearFile = () => {
         setSelectedFile(null)
@@ -60,6 +127,11 @@ function ChatInput() {
             ? (file.type === "application/pdf" ? "Summarize this document" : "Describe this image")
             : "")
         if (!text || isLoading) return
+
+        recognitionRef.current?.abort()
+        setListening(false)
+        finalRef.current = ""
+        baseTextRef.current = ""
 
         let loadingId = null
 
@@ -207,7 +279,13 @@ function ChatInput() {
 
                 <textarea
                     placeholder='Ask Anything...'
-                    onChange={(e) => setValue(e.target.value)}
+                    onChange={(e) => {
+                        setValue(e.target.value)
+                        if (listening) {
+                            baseTextRef.current = e.target.value
+                            finalRef.current = ""
+                        }
+                    }}
                     onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) {
                             e.preventDefault()
@@ -225,8 +303,14 @@ function ChatInput() {
                         <button className='flex items-center justify-center w-8 h-8 rounded-lg text-slate-600 hover:text-slate-400 hover:bg-white/[0.05] border border-transparent hover:border-white/[0.06] transition-all duration-150 bg-transparent cursor-pointer' onClick={() => fileRef.current.click()}>
                             <Paperclip size={16} />
                         </button>
-                        <button className='flex items-center justify-center w-8 h-8 rounded-lg text-slate-600 hover:text-slate-400 hover:bg-white/[0.05] border border-transparent hover:border-white/[0.06] transition-all duration-150 bg-transparent cursor-pointer'>
-                            <Mic size={16} />
+                        <button
+                            onClick={toggleMic}
+                            className={`cursor-pointer flex items-center justify-center w-8 h-8 rounded-lg transition-all ${listening
+                                ? "bg-red-500/20 text-red-400 animate-pulse"
+                                : "text-slate-600 hover:text-slate-400"
+                                }`}
+                        >
+                            {listening ? <MicOff size={16} /> : <Mic size={16} />}
                         </button>
                     </div>
 
