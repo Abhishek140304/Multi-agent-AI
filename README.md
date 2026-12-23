@@ -6,7 +6,7 @@
 
 *Chat, search the live web, write code, generate images, create PDFs and PowerPoints, and talk to your own documents, all from a single interface.*
 
-[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-Visit-6366f1?style=for-the-badge)](https://your-live-demo-link.com)
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-Visit-6366f1?style=for-the-badge)](https://d2l36mekfzh8dh.cloudfront.net/)
 [![Frontend](https://img.shields.io/badge/Frontend-React_19-61dafb?style=for-the-badge&logo=react&logoColor=white)](#-tech-stack)
 [![Backend](https://img.shields.io/badge/Backend-Node.js_+_Express-3c873a?style=for-the-badge&logo=node.js&logoColor=white)](#-tech-stack)
 [![Database](https://img.shields.io/badge/Database-MongoDB-47a248?style=for-the-badge&logo=mongodb&logoColor=white)](#-tech-stack)
@@ -57,7 +57,7 @@ You describe what you need in plain language. MultiAI decides which specialised 
 
 | | Link |
 |---|---|
-| 🚀 **Live App** | [https://your-live-demo-link.com](https://your-live-demo-link.com) |
+| 🚀 **Live App** | [Click Here](https://d2l36mekfzh8dh.cloudfront.net/) |
 
 ---
 
