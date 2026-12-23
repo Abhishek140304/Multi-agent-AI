@@ -35,5 +35,5 @@ app.listen(port, (err) => {
         console.error("Gateway failed to start:", err)
         process.exit(1)
     }
-    console.log(`Gateway Started at port: ${port}`)
+    console.log(`gateway Started at port: ${port}`)
 })
